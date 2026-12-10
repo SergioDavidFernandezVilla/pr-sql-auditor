@@ -54,14 +54,27 @@ x-app-db-env: &app-db-env
 x-runner-env: &runner-env
   SANDBOX_RUNNER_DSN: postgresql://sandbox_runner:${SANDBOX_RUNNER_PASSWORD:?}@sandbox-pg:5432/sandbox
 
+x-audit-env: &audit-env
+  REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
+  SANDBOX_RPC_TOKEN: ${SANDBOX_RPC_TOKEN:?}
+  LLM_FAST_MODEL: ${LLM_FAST_MODEL:-}
+  LLM_STRONG_MODEL: ${LLM_STRONG_MODEL:-}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+  LANGFUSE_BASE_URL: http://langfuse:3000
+  LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+  LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+  LANGFUSE_CAPTURE_IO: ${LANGFUSE_CAPTURE_IO:-false}
+
 services:
   api:
     image: pr-sql-auditor-backend:local
     build: ./backend
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0"]
     environment:
-      <<: *app-db-env
-      REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
+      <<: [*app-db-env, *audit-env]
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:
@@ -79,14 +92,16 @@ services:
       interval: 5s
       timeout: 5s
       retries: 15
-    networks: [app]
+    networks: [app, observability]
 
   sandbox-health:
     image: pr-sql-auditor-backend:local
     pull_policy: never
     command: ["uvicorn", "app.sandbox_health:app", "--uds", "/run/sandbox-health/health.sock"]
     environment:
+      <<: *runner-env
       SANDBOX_DB_DSN: postgresql://sandbox_admin:${SANDBOX_DB_PASSWORD:?}@sandbox-pg:5432/sandbox
+      SANDBOX_RPC_TOKEN: ${SANDBOX_RPC_TOKEN:?}
     volumes:
       - sandbox-health-socket:/run/sandbox-health
     depends_on:
@@ -201,6 +216,22 @@ services:
         condition: service_healthy
     volumes:
       - embedding-model-cache:/model-cache
+    networks: [app, observability]
+
+  graph-tests:
+    profiles: [test]
+    build:
+      context: ./backend
+      target: test
+    environment:
+      <<: [*app-db-env, *audit-env]
+      AUDIT_TEST_API_URL: http://api:8000
+    volumes:
+      - sandbox-health-socket:/run/sandbox-health:ro
+      - embedding-model-cache:/model-cache
+    depends_on:
+      api:
+        condition: service_healthy
     networks: [app, observability]
 
   redis:
