@@ -34,7 +34,7 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", ".."]
 addopts = "--strict-config --strict-markers"
 markers = ["integration: requires real services in Docker"]
 

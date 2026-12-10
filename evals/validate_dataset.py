@@ -180,8 +180,7 @@ async def execute_sql(dsn: str, case: Case, migration: tuple[str, ...]) -> str |
     return None
 
 
-async def validate_postgres(cases: list[Case]) -> None:
-    from psycopg import AsyncConnection
+def sandbox_dsn() -> str:
     from psycopg.conninfo import conninfo_to_dict
 
     dsn = os.environ["SANDBOX_RUNNER_DSN"]
@@ -192,7 +191,13 @@ async def validate_postgres(cases: list[Case]) -> None:
         "sandbox_runner",
     ) or target.get("hostaddr"):
         raise ValueError("Expected the isolated sandbox-pg service and its restricted runner role")
+    return dsn
 
+
+async def validate_postgres(cases: list[Case]) -> None:
+    from psycopg import AsyncConnection
+
+    dsn = sandbox_dsn()
     async with await AsyncConnection.connect(dsn, autocommit=True, connect_timeout=3) as conn:
         if conn.info.server_version // 10000 != 16:
             raise ValueError("Dataset validation requires PostgreSQL 16")
