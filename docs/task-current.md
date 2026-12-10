@@ -1,8 +1,8 @@
 # PR and SQL Migration Auditor Work Plan
 
-**Last completed and approved phases:** 2 and 3.
-**Active approved phase:** 4A — Dataset and validator.
-**Pending approval:** Freeze the reviewed dataset and begin Phase 4B.
+**Last completed and approved phases:** 2, 3, and 4A.
+**Active approved phase:** 4B — Evaluation runner, metrics, and reproducible benchmarks.
+**Frozen dataset SHA-256:** `e1f0558ae7986301667ea5ab57f02475d9b1fb24400630f211bcdd4e233975c7`.
 
 **Authorized Phase 2 extension:** Install the official Langfuse skill, apply its instrumentation practices to the router and rule retrieval, and verify a trace against the local deployment.
 
@@ -14,7 +14,8 @@ At the end of each phase, record the commands, actual output, and any outstandin
 | 2. Deterministic analysis and data | Implement deterministic tools, isolated dry runs, hybrid retrieval, the LiteLLM router, and the tracing client. | Run Ruff, mypy, and pytest. Verify the sandbox in real PostgreSQL, retrieval in pgvector, and a trace in Langfuse. |
 | 3. Graph, API, and human review | Implement LangGraph with PostgreSQL checkpoints, HITL review, FastAPI/SSE, hybrid-profile caching, and the React/Vite/TypeScript interface. Integrate the Phase 2 tools, router, and traces. | Verify interruption, restart, and resume against real PostgreSQL, along with the HTTP/SSE flow and UI. |
 | 4A. Dataset and validator | Author and validate 50 labeled cases. Apply the repository language policy. | Verify dataset structure, classifications, exact PostgreSQL outcomes, and cleanup. Record the candidate SHA-256 and request review. |
-| 4B. Graph evaluation and CI | Evaluate the three profiles over the frozen dataset. Publish measured JSON results and a generated Markdown comparison. Configure Promptfoo and GitHub Actions. | Verify full evaluations with real PostgreSQL and a 10-case CI smoke run. Rebuild the comparison from `evals/results/*.json`. |
+| 4B. Evaluation runner and benchmarks | Compare three profiles on the frozen dataset and measure paired warm Redis re-audits. Preserve raw JSON and a generated Markdown comparison. | Pass the five-case smoke, verify distinct effective models, execute the full 50-case benchmark and 10 paired warm cases, and check PostgreSQL cleanup. |
+| 5. CI and case studies | Document benchmark failures and add Promptfoo and GitHub Actions. | Pending Phase 4B review. |
 
 ## Requirements across phases
 
@@ -245,7 +246,7 @@ The HTTP flow returned 202, streamed the interruption, resumed using `Command(re
 
 ## Phase 4 plan
 
-Phases 2 and 3 received human approval. Phase 4A is authorized. Phase 4B requires separate approval after review and freezing of the dataset by SHA-256.
+Phases 2, 3, and 4A received human approval. Phase 4B is authorized from `origin/main` at `2e06532`. The approved dataset is pinned in `evals/dataset.sha256`.
 
 ### Phase 4A — Dataset and validator
 
@@ -255,17 +256,15 @@ Phases 2 and 3 received human approval. Phase 4A is authorized. Phase 4B require
 - Add `evals/validate_dataset.py` to validate the JSONL contract, unique cases and IDs, category counts, and finding codes. Run SQL from the diffs with their prerequisites on Docker-hosted PostgreSQL 16. Reuse the sandbox runner for regular operation. Verify explicitly wrapped concurrent DDL in a rollback-only transaction so PostgreSQL can report the native SQLSTATE. Check schema cleanup and print the SHA-256 of the input bytes.
 - Run Ruff, mypy, existing backend and web tests, and the validator. Record actual output and present one example per category. Wait for approval before freezing the dataset or implementing Phase 4B.
 
-### Phase 4B — Graph evaluation and CI
+### Phase 4B — Evaluation runner, metrics, and benchmarks
 
-- Pin the approved dataset by SHA-256. Fail evaluation if the file differs from the approved bytes.
-- Implement a runner for `baseline`, `cheap_tools`, and `hybrid_cached` over all 50 cases using the real LangGraph workflow and Docker PostgreSQL sandbox. Give every case/profile execution a fresh thread and run ID, preserve trace correlation in Langfuse, and record labeled findings, block decisions, SQL tool outcomes, timing, and provider usage. Keep fixture SQL distinct from reviewed changes. Use reproducible configuration and explicit cache conditions.
-- Define how the runner obtains normalized codes for contextual findings and an explicit recommendation to block. Score the recommendation before human review. The current graph interrupts every run, so the interrupt alone supplies no block signal. Record unclassified risks separately and keep their block labels in the evaluation.
-- Forward SQL fixture prerequisites as sandbox inputs without including them in the diff presented for review. Preserve migration transaction boundaries for evaluation so the sandbox result can distinguish native errors from unsupported statements. Verify cleanup and retain each case's SQL outcome for tool scoring.
-- Compute precision, recall, F1, and clean-trap false-positive rate from normalized finding sets, and report block accuracy separately. Compute SQL tool accuracy on SQL-bearing cases using the expected SQLSTATE or success. Report p95 latency and measured cost per 100 PRs from real per-case data. Preserve missing usage or cost as unknown and record infrastructure errors separately.
-- Write raw results under `evals/results/` and generate the Markdown comparison exclusively from those results. Compare all three profiles over the frozen corpus, with stable case ordering and recorded versions.
-- Document metric denominators and coverage. A clean trap counts as a false positive if the auditor reports any finding. Calculate per-100-PR cost from measured spend with an explicit sample size and report the number of runs with unknown cost. Report latency using the same measurement boundary across profiles.
-- Configure Promptfoo and GitHub Actions for lint, unit tests, and a deterministic 10-case PR smoke subset of the frozen file covering SQL success, expected SQL failure, code risks, and clean traps. Use a real isolated PostgreSQL sandbox wherever the smoke suite exercises SQL. Run the full three-profile evaluation separately and retain its results.
-- Record actual verification output and request review before closing Phase 4. Rate limiting and additional operational hardening remain a separate follow-up.
+- Verify the frozen dataset before starting the runner or accessing services. Leave the approved JSONL bytes unchanged and preserve LF across platforms.
+- Run a LangGraph evaluation workflow using the existing model router, static rules, SQL sandbox, and pgvector retrieval. Stop at the risk route and record whether the recommendation would trigger human review. Carry evaluation case and run IDs through Langfuse with the standard profile metadata.
+- Compare strong-model-only baseline, fast model with tools, and a hybrid fast-first profile that escalates on confidence below 0.80 or conflict with tool evidence. Disable model fallback so provider failures and rate limits remain visible. Give each benchmark a fresh Redis namespace and measure exact-repeat cache hits on a paired warm subset.
+- Define and unit-test micro precision, recall, and F1; block accuracy; clean-trap false-positive rate; tool calling accuracy; latency percentiles; tokens; and cost per 100 PRs. Record tool eligibility, actual SQLSTATE, observed costs and coverage, and failed executions separately.
+- Run Ruff, mypy, and pytest, followed by the five-case smoke and its three paired warm cases. A clean smoke and distinct effective models are required before the 50-case benchmark and ten paired warm cases. Generate the Markdown report from the saved JSON.
+- Check for residual audit schemas after each benchmark and preserve the sandbox network boundary. Use the existing deployment configuration without opening the local environment file. Keep trace data limited to structured outcomes and correlation IDs.
+- Stop for review before opening a pull request or beginning Phase 5. Promptfoo, GitHub Actions, and the README case studies are Phase 5 follow-up work.
 
 ## Phase 4A verification — December 10, 2026
 
@@ -342,4 +341,162 @@ Test Files  1 passed (1)
 
 ### Review status
 
-Phase 4A is ready for review. The SHA-256 identifies the candidate dataset. Freezing the dataset and starting Phase 4B require explicit approval.
+Phase 4A and its GitHub publication received approval. Phase 4B froze the approved dataset before implementation.
+
+### Phase 4B execution procedure
+
+Run the unit suite from `backend/`. Run the benchmark commands from the repository root with the
+project's application and sandbox-health containers already running. The runner copies only source
+files and the pinned corpus into temporary container directories, runs the evaluation over an
+authenticated Unix socket on the isolated sandbox service, and copies the observed JSON and
+generated report back to `evals/results/`. It leaves the deployment configuration in place.
+
+```powershell
+uv run python evals/runner.py --limit 5 --profiles baseline,cheap_tools,hybrid_cached --warm-cache-sample 3
+uv run python evals/runner.py --limit 50 --profiles baseline,cheap_tools,hybrid_cached --warm-cache-sample 10
+```
+
+Use the full command only after the smoke exits successfully. The smoke selection interleaves SQL
+migrations, code risks, SQL clean traps, and code clean traps. Both phases use the same deterministic
+order. The warm sample replays the first selected hybrid cases in the same Redis namespace and
+compares their observed latency and model spend against their cold records. Each invocation uses a
+fresh namespace, and cleanup removes only its own keys.
+
+With approval, set `AUDIT_EVAL_FAST_MODEL` and `AUDIT_EVAL_STRONG_MODEL` together to override the
+two model names for the evaluation process. The runner checks the configured names at startup and
+the effective provider model IDs after the smoke. It declines to report a shared effective model
+as a valid comparison. The running deployment, provider credentials, and local environment file
+stay separate from these overrides. Optional container-name overrides are
+`AUDIT_EVAL_API_CONTAINER` and `AUDIT_EVAL_SANDBOX_CONTAINER`.
+
+The evaluation graph records a block recommendation as the condition that would trigger human
+review. Baseline uses the strong model with the diff and normalized catalog. Tool profiles combine
+the deterministic findings and model classification, and treat native SQL failures as blocking
+evidence. Expected SQLSTATE labels are used for scoring and are excluded from the model input.
+Hybrid re-audits reuse the evaluated decision and SQL outcome, while their live tool and model
+activity is scored separately. The raw results and summary identify model errors and incomplete
+billing data explicitly.
+
+
+## Phase 4B verification — December 10, 2026
+
+### Static checks and unit tests
+
+From `backend/`, ran `uv run --locked --no-sync ruff check . ../evals`,
+`uv run --locked --no-sync ruff format --check . ../evals`,
+`uv run --locked --no-sync mypy app ../evals` with the repository root on the import path,
+and `uv run --locked --no-sync pytest -q --tb=no --disable-warnings tests/unit`.
+
+```text
+All checks passed!
+43 files already formatted
+Success: no issues found in 31 source files
+30 passed in 5.43s
+```
+
+### Model gate and smoke
+
+The first smoke produced 15 cold case records and three successful warm re-audits. Both
+configured DeepSeek aliases returned the effective ID `deepseek-flash`, so the model
+identity gate stopped that run before the full benchmark. The raw files and report are in
+[`evals/results/legacy-alias-smoke/`](../evals/results/legacy-alias-smoke/summary.md).
+
+The user approved temporary evaluation overrides for `deepseek/deepseek-flash` and
+`deepseek/deepseek-v4-pro`. The second smoke completed all 15 cold cases and three paired
+warm cases with zero parse errors, rate limits, or residual schemas. Provider responses
+identified distinct effective models. The three warm cases were Redis hits. The full
+benchmark started only after this successful check. The smoke observations are in
+[`evals/results/smoke/`](../evals/results/smoke/summary.md).
+
+
+### Recovery of the full benchmark
+
+The first full attempt saved all 50 baseline cases and all 50 cheap-tools cases with zero
+execution errors. A hybrid model call remained pending with an established provider
+connection. The evaluation worker was cancelled after backing up the two completed
+profiles, and its sandbox exit check returned zero residual schemas.
+
+The runner can resume from completed cold JSON with `--resume-completed <directory>`.
+It checks the dataset digest, model names, concurrency, case order, benchmark identity,
+and cold cache flags before reusing any record. The completed profiles retain their
+original raw bytes. A resumed hybrid profile uses a new Redis namespace. It applies a
+180-second wall-clock deadline per model call in addition to the provider client timeout.
+The generated report records the separate source fingerprints and timeout policies.
+
+
+### Completed benchmark
+
+The resumed run completed with distinct effective models (`deepseek-flash` and
+`deepseek-v4-pro`) and concurrency 2. The runner reported:
+
+```text
+Residual audit schemas: 0.
+Effective model IDs by tier: {'fast': {'deepseek-flash'}, 'strong': {'deepseek-v4-pro'}}
+baseline_cold.json: 50 cases, 0 errors
+cheap_tools_cold.json: 50 cases, 0 errors
+hybrid_cached_cold.json: 50 cases, 0 errors
+hybrid_cached_warm.json: 10 cases, 0 errors
+```
+
+An independent artifact check confirmed exact frozen case coverage, unique evaluation run
+IDs, zero Redis hits in the cold runs, and ten Redis hits in the ten paired warm cases.
+Both tool-enabled cold profiles matched all 28 SQL outcomes in PostgreSQL. The preserved
+baseline and cheap-tools JSON files matched their original bytes. The final hybrid batch
+recorded zero escalation triggers. The generated
+[benchmark report](../evals/results/summary.md) contains the cold and paired warm
+metrics, model spend coverage, and source fingerprints.
+
+Three classification discrepancies were verified against Langfuse trace observations and
+their run records.
+
+- `warehouse-missing-relation`: baseline reported `PG_LOCK_TIMEOUT` and did not block.
+  Both tool-enabled runs observed `42P01` and recommended a block.
+- `concurrent-live-email-unique`: cheap-tools reported `PG_UNIQUE_PREFLIGHT` and blocked
+  although the concurrent index succeeded and the historical duplicate fell outside its
+  predicate. The hybrid profile also blocked this clean trap.
+- `pg16-pinned-json-default`: cheap-tools reported `PG_LOCK_TIMEOUT` and blocked despite a
+  successful SQL dry run. Baseline and hybrid classified the case as clean.
+
+The retained baseline and cheap-tools snapshots predate an English-only update to the
+missing database configuration diagnostic. The stored source fingerprints identify the exact runtime inputs.
+
+
+### Final verification
+
+Ruff lint and formatting passed on the final sources. Mypy reported no issues in 31 source
+files. The locked unit suite passed 30 tests in 6.01 seconds.
+
+The isolated PostgreSQL service ran `test_sql_sandbox.py`. The configured API service ran
+`test_knowledge_rag.py`, `test_langfuse_trace.py`, `test_graph_checkpoint.py`, and
+`test_runs_e2e.py` using its existing deployment settings.
+
+```text
+8 passed in 7.60s
+8 passed, 13 warnings in 26.57s
+Residual audit schemas after integration: 0
+```
+
+Git confirmed that the frozen JSONL is byte-identical to `origin/main` at `2e06532`.
+The local Phase 4B branch is ready for review ahead of pull request and Phase 5 work.
+
+
+### Pre-publication review of the cold and warm results
+
+- The 100 cold case records and their Langfuse traces confirm one `deepseek-flash` generation
+  per case in both tool profiles, zero `deepseek-v4-pro` generations, and zero escalation spans.
+  The evaluation graph uses the same initial prompt, tools, and retrieval limit of five for both
+  profiles. The hybrid graph adds a Redis lookup and a conditional escalation. The slowest cold
+  Redis lookup took 5 ms. The production graph's retrieval limits are separate from this benchmark.
+- Each profile used 56,252 input tokens. Flash returned 30,675 output tokens for `cheap_tools`
+  and 42,723 for `hybrid_cached`, accounting for the entire 12,048-token increase. Recorded spend
+  rose from USD 0.04728816 to USD 0.054633312 across the 50 cases. The largest token increases were
+  `pg16-pinned-json-default` (+4,047), `pg16-constant-state-default` (+3,595),
+  `concurrent-live-email-unique` (+1,850), and `receipts-parse-timestamp` (+1,637).
+- Hybrid p95 interpolates between `pg16-constant-state-default` (20,277.73 ms) and
+  `receipts-parse-timestamp` (21,237.17 ms). Their Flash generation spans took 20,208 ms and
+  21,173 ms. The cheap-tools p95 interpolates between `receipts-parse-timestamp` (6,709.94 ms)
+  and `typescript-bound-search-pattern` (6,742.14 ms).
+- Cold false positives fell from 3/15 to 1/15. Hybrid cleared `pg16-pinned-json-default` and
+  `pg16-stable-booking-default` and still blocked `concurrent-live-email-unique`. The warm sample
+  included four clean traps. Redis replayed their cold verdicts, including the same one false
+  positive, so the paired cold and warm clean-trap FPR were both 1/4 (25.00%).

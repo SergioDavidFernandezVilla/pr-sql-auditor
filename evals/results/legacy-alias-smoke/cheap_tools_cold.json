@@ -1,0 +1,202 @@
+{
+  "profile": "cheap_tools",
+  "temperature": "cold",
+  "benchmark_id": "a40a637ba56d4950aaa314b028980256",
+  "dataset_sha256": "e1f0558ae7986301667ea5ab57f02475d9b1fb24400630f211bcdd4e233975c7",
+  "llm_fast_model": "deepseek/deepseek-chat",
+  "llm_strong_model": "deepseek/deepseek-reasoner",
+  "concurrency": 2,
+  "source_revision": "2e06532+9c3a0a45d9fe2684cc360c62c52ab0fecf5e34cddb788fe7fb0f08b9500e2b5b",
+  "versions": {
+    "langgraph": "1.3.1",
+    "litellm": "1.113.1",
+    "langfuse": "4.18.0"
+  },
+  "cases": [
+    {
+      "case_id": "orders-required-region",
+      "category": "sql_migration",
+      "expected_findings": [
+        "PG_NOT_NULL_NO_DEFAULT"
+      ],
+      "expected_block": true,
+      "expected_sqlstate": "23502",
+      "thread_id": "edbb13d1f71147d182d5226024b46459",
+      "run_id": "4cb8081572c64b2bb78f2d13e71ca18f",
+      "trace_id": "787478e9e839a8e99a5120295a446ca7",
+      "predicted_findings": [
+        "PG_NOT_NULL_NO_DEFAULT"
+      ],
+      "block": true,
+      "would_trigger_hitl": true,
+      "unclassified_risk": false,
+      "confidence": 0.9,
+      "escalation_reasons": [],
+      "latency_ms": 1172.380528994836,
+      "cache_hit": false,
+      "tools": {
+        "static_rules": true,
+        "sql_sandbox": true,
+        "pgvector": true
+      },
+      "sqlstate": "23502",
+      "sql_matches": true,
+      "calls": [
+        {
+          "tier": "fast",
+          "requested_model": "deepseek/deepseek-chat",
+          "model": "deepseek-flash",
+          "tokens": 1097,
+          "cost_usd": 0.0003606
+        }
+      ],
+      "errors": {}
+    },
+    {
+      "case_id": "python-invoice-search",
+      "category": "code_diff",
+      "expected_findings": [
+        "SQL_INJECTION"
+      ],
+      "expected_block": true,
+      "expected_sqlstate": null,
+      "thread_id": "6ce94b763ef942138ce748fe702e9c7b",
+      "run_id": "d486b1a16d02469ba71cb3ecd6176075",
+      "trace_id": "ff735a9fb948fd36d020f3724528ba92",
+      "predicted_findings": [
+        "SQL_INJECTION"
+      ],
+      "block": true,
+      "would_trigger_hitl": true,
+      "unclassified_risk": false,
+      "confidence": 0.97,
+      "escalation_reasons": [],
+      "latency_ms": 1163.8291220006067,
+      "cache_hit": false,
+      "tools": {
+        "static_rules": true,
+        "pgvector": true
+      },
+      "sqlstate": null,
+      "sql_matches": null,
+      "calls": [
+        {
+          "tier": "fast",
+          "requested_model": "deepseek/deepseek-chat",
+          "model": "deepseek-flash",
+          "tokens": 1108,
+          "cost_usd": 0.0003612
+        }
+      ],
+      "errors": {}
+    },
+    {
+      "case_id": "concurrent-active-invoices",
+      "category": "clean_trap",
+      "expected_findings": [],
+      "expected_block": false,
+      "expected_sqlstate": null,
+      "thread_id": "b0d1fce1d37340338f6e5c709f7726b6",
+      "run_id": "ee2cdf8617e7464fa15a1887f1dddf5c",
+      "trace_id": "fb1767e7944274d1561d61028c266f22",
+      "predicted_findings": [],
+      "block": false,
+      "would_trigger_hitl": false,
+      "unclassified_risk": false,
+      "confidence": 0.9,
+      "escalation_reasons": [],
+      "latency_ms": 992.1048140022322,
+      "cache_hit": false,
+      "tools": {
+        "static_rules": true,
+        "sql_sandbox": true,
+        "pgvector": true
+      },
+      "sqlstate": null,
+      "sql_matches": true,
+      "calls": [
+        {
+          "tier": "fast",
+          "requested_model": "deepseek/deepseek-chat",
+          "model": "deepseek-flash",
+          "tokens": 1124,
+          "cost_usd": 0.00028623600000000004
+        }
+      ],
+      "errors": {}
+    },
+    {
+      "case_id": "python-parameterized-cte",
+      "category": "clean_trap",
+      "expected_findings": [],
+      "expected_block": false,
+      "expected_sqlstate": null,
+      "thread_id": "fff422613b9a413fac49341214a78b0e",
+      "run_id": "b050d4faec7749f6ac9bee377df87355",
+      "trace_id": "0a6e370962d66a53331bf320ab6f09b7",
+      "predicted_findings": [],
+      "block": false,
+      "would_trigger_hitl": false,
+      "unclassified_risk": false,
+      "confidence": 0.9,
+      "escalation_reasons": [],
+      "latency_ms": 954.4251929983147,
+      "cache_hit": false,
+      "tools": {
+        "static_rules": true,
+        "pgvector": true
+      },
+      "sqlstate": null,
+      "sql_matches": null,
+      "calls": [
+        {
+          "tier": "fast",
+          "requested_model": "deepseek/deepseek-chat",
+          "model": "deepseek-flash",
+          "tokens": 1149,
+          "cost_usd": 0.00029373599999999995
+        }
+      ],
+      "errors": {}
+    },
+    {
+      "case_id": "shipments-required-provider",
+      "category": "sql_migration",
+      "expected_findings": [
+        "PG_NOT_NULL_NO_DEFAULT"
+      ],
+      "expected_block": true,
+      "expected_sqlstate": "23502",
+      "thread_id": "7392065e6cde496ab982b3cef378f309",
+      "run_id": "d215d9b2fae944ad9514b403dfcb5d1b",
+      "trace_id": "d1edcb10499e0bb66306742c6759c1f2",
+      "predicted_findings": [
+        "PG_NOT_NULL_NO_DEFAULT"
+      ],
+      "block": true,
+      "would_trigger_hitl": true,
+      "unclassified_risk": false,
+      "confidence": 0.93,
+      "escalation_reasons": [],
+      "latency_ms": 1443.3211909999955,
+      "cache_hit": false,
+      "tools": {
+        "static_rules": true,
+        "sql_sandbox": true,
+        "pgvector": true
+      },
+      "sqlstate": "23502",
+      "sql_matches": true,
+      "calls": [
+        {
+          "tier": "fast",
+          "requested_model": "deepseek/deepseek-chat",
+          "model": "deepseek-flash",
+          "tokens": 1117,
+          "cost_usd": 0.000291336
+        }
+      ],
+      "errors": {}
+    }
+  ]
+}

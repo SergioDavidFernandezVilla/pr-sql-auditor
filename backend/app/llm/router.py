@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -36,6 +37,7 @@ Tier = Literal["fast", "strong"]
 class CompletionRequest[ResultT: BaseModel]:
     prompt: str
     response_model: type[ResultT]
+    timeout_seconds: float = 30.0
 
 
 @dataclass(frozen=True)
@@ -66,7 +68,7 @@ class ModelRouter:
     def __init__(self, settings: Settings, tracing: AuditTracing, embeddings: Embeddings) -> None:
         self.models = {"fast": settings.llm_fast_model, "strong": settings.llm_strong_model}
         if not all(self.models.values()):
-            raise ValueError("LLM_FAST_MODEL y LLM_STRONG_MODEL son obligatorios")
+            raise ValueError("LLM_FAST_MODEL and LLM_STRONG_MODEL are required")
         self.tracing = tracing
         self.embeddings = embeddings
         self.api_keys = {
@@ -77,7 +79,13 @@ class ModelRouter:
         }
 
     async def complete[ResultT: BaseModel](
-        self, request: CompletionRequest[ResultT], context: TraceContext, tier: Tier
+        self,
+        request: CompletionRequest[ResultT],
+        context: TraceContext,
+        tier: Tier,
+        *,
+        allow_fallback: bool = True,
+        on_usage: Callable[[str, Usage], None] | None = None,
     ) -> CompletionResult[ResultT]:
         primary = self.models[tier]
         fallback = self.models["strong" if tier == "fast" else "fast"]
@@ -87,16 +95,21 @@ class ModelRouter:
             summary={"tier": tier, "response_schema": request.response_model.__name__},
         ) as span:
             try:
-                result = await self._attempt(request, context, primary, 1)
+                result = await self._attempt(request, context, primary, 1, on_usage)
             except _TRANSIENT:
-                if fallback == primary:
+                if not allow_fallback or fallback == primary:
                     raise
-                result = await self._attempt(request, context, fallback, 2)
+                result = await self._attempt(request, context, fallback, 2, on_usage)
             span.update(output={"status": "ok", "model": result.model, "attempts": result.attempts})
             return result
 
     async def _attempt[ResultT: BaseModel](
-        self, request: CompletionRequest[ResultT], context: TraceContext, model: str, attempt: int
+        self,
+        request: CompletionRequest[ResultT],
+        context: TraceContext,
+        model: str,
+        attempt: int,
+        on_usage: Callable[[str, Usage], None] | None,
     ) -> CompletionResult[ResultT]:
         with self.tracing.generation(
             "litellm.completion",
@@ -124,7 +137,7 @@ class ModelRouter:
                     model=model,
                     messages=messages,
                     response_format=response_format,
-                    timeout=30,
+                    timeout=request.timeout_seconds,
                     num_retries=0,
                     api_key=key.get_secret_value() if key else None,
                 )
@@ -156,6 +169,8 @@ class ModelRouter:
                     getattr(reported, "total_tokens", None),
                     cost,
                 )
+                if on_usage is not None:
+                    on_usage(model_used, usage)
                 details = {
                     key: value
                     for key, value in (

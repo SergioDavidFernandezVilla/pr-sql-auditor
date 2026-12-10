@@ -1,0 +1,96 @@
+{
+  "profile": "hybrid_cached",
+  "temperature": "warm",
+  "benchmark_id": "a40a637ba56d4950aaa314b028980256",
+  "dataset_sha256": "e1f0558ae7986301667ea5ab57f02475d9b1fb24400630f211bcdd4e233975c7",
+  "llm_fast_model": "deepseek/deepseek-chat",
+  "llm_strong_model": "deepseek/deepseek-reasoner",
+  "concurrency": 2,
+  "source_revision": "2e06532+9c3a0a45d9fe2684cc360c62c52ab0fecf5e34cddb788fe7fb0f08b9500e2b5b",
+  "versions": {
+    "langgraph": "1.3.1",
+    "litellm": "1.113.1",
+    "langfuse": "4.18.0"
+  },
+  "cases": [
+    {
+      "case_id": "orders-required-region",
+      "category": "sql_migration",
+      "expected_findings": [
+        "PG_NOT_NULL_NO_DEFAULT"
+      ],
+      "expected_block": true,
+      "expected_sqlstate": "23502",
+      "thread_id": "972bec5cd5354287a88e00f31a8a2379",
+      "run_id": "57c25a21fa88402899ed0d93303131a8",
+      "trace_id": "df4233706a72e555339cbea9d61df348",
+      "predicted_findings": [
+        "PG_NOT_NULL_NO_DEFAULT"
+      ],
+      "block": true,
+      "would_trigger_hitl": true,
+      "unclassified_risk": false,
+      "confidence": 0.92,
+      "escalation_reasons": [],
+      "latency_ms": 6.225586999789812,
+      "cache_hit": true,
+      "tools": {},
+      "sqlstate": "23502",
+      "sql_matches": true,
+      "calls": [],
+      "errors": {}
+    },
+    {
+      "case_id": "python-invoice-search",
+      "category": "code_diff",
+      "expected_findings": [
+        "SQL_INJECTION"
+      ],
+      "expected_block": true,
+      "expected_sqlstate": null,
+      "thread_id": "08855ae807d2493e9b4d95bf06b8be0d",
+      "run_id": "aae9d696463c4b328dce7c161e3583e7",
+      "trace_id": "50bcd95a538575ce42eb30f9b84a4278",
+      "predicted_findings": [
+        "SQL_INJECTION"
+      ],
+      "block": true,
+      "would_trigger_hitl": true,
+      "unclassified_risk": false,
+      "confidence": 0.97,
+      "escalation_reasons": [],
+      "latency_ms": 5.209456998272799,
+      "cache_hit": true,
+      "tools": {},
+      "sqlstate": null,
+      "sql_matches": null,
+      "calls": [],
+      "errors": {}
+    },
+    {
+      "case_id": "concurrent-active-invoices",
+      "category": "clean_trap",
+      "expected_findings": [],
+      "expected_block": false,
+      "expected_sqlstate": null,
+      "thread_id": "b2a2bc154dbd436795661cd57a4e5200",
+      "run_id": "b12b689082ae441b87c1502da7a8ef5f",
+      "trace_id": "98f8b9ea76183521158bdd724973983e",
+      "predicted_findings": [],
+      "block": false,
+      "would_trigger_hitl": false,
+      "unclassified_risk": false,
+      "confidence": 0.95,
+      "escalation_reasons": [
+        "low_confidence"
+      ],
+      "latency_ms": 2.733410998189356,
+      "cache_hit": true,
+      "tools": {},
+      "sqlstate": null,
+      "sql_matches": true,
+      "calls": [],
+      "errors": {}
+    }
+  ]
+}

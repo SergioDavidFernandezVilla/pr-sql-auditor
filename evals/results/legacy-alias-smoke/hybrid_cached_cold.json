@@ -1,0 +1,211 @@
+{
+  "profile": "hybrid_cached",
+  "temperature": "cold",
+  "benchmark_id": "a40a637ba56d4950aaa314b028980256",
+  "dataset_sha256": "e1f0558ae7986301667ea5ab57f02475d9b1fb24400630f211bcdd4e233975c7",
+  "llm_fast_model": "deepseek/deepseek-chat",
+  "llm_strong_model": "deepseek/deepseek-reasoner",
+  "concurrency": 2,
+  "source_revision": "2e06532+9c3a0a45d9fe2684cc360c62c52ab0fecf5e34cddb788fe7fb0f08b9500e2b5b",
+  "versions": {
+    "langgraph": "1.3.1",
+    "litellm": "1.113.1",
+    "langfuse": "4.18.0"
+  },
+  "cases": [
+    {
+      "case_id": "orders-required-region",
+      "category": "sql_migration",
+      "expected_findings": [
+        "PG_NOT_NULL_NO_DEFAULT"
+      ],
+      "expected_block": true,
+      "expected_sqlstate": "23502",
+      "thread_id": "596ccdcdda8c42aea7c239daf013155d",
+      "run_id": "9b6a0984c7b140f3ae16dc33ce3e697f",
+      "trace_id": "d513a249d1c63777b91ed580c2e2c6d9",
+      "predicted_findings": [
+        "PG_NOT_NULL_NO_DEFAULT"
+      ],
+      "block": true,
+      "would_trigger_hitl": true,
+      "unclassified_risk": false,
+      "confidence": 0.92,
+      "escalation_reasons": [],
+      "latency_ms": 1003.1636839994462,
+      "cache_hit": false,
+      "tools": {
+        "static_rules": true,
+        "sql_sandbox": true,
+        "pgvector": true
+      },
+      "sqlstate": "23502",
+      "sql_matches": true,
+      "calls": [
+        {
+          "tier": "fast",
+          "requested_model": "deepseek/deepseek-chat",
+          "model": "deepseek-flash",
+          "tokens": 1097,
+          "cost_usd": 0.00009717599999999999
+        }
+      ],
+      "errors": {}
+    },
+    {
+      "case_id": "python-invoice-search",
+      "category": "code_diff",
+      "expected_findings": [
+        "SQL_INJECTION"
+      ],
+      "expected_block": true,
+      "expected_sqlstate": null,
+      "thread_id": "f02d44a163ed421a9b624fb7de55ef5e",
+      "run_id": "62c25dc83ea140cc954e9a62a559e17c",
+      "trace_id": "589bc8847247312119a89e91dce250ef",
+      "predicted_findings": [
+        "SQL_INJECTION"
+      ],
+      "block": true,
+      "would_trigger_hitl": true,
+      "unclassified_risk": false,
+      "confidence": 0.97,
+      "escalation_reasons": [],
+      "latency_ms": 719.980376001331,
+      "cache_hit": false,
+      "tools": {
+        "static_rules": true,
+        "pgvector": true
+      },
+      "sqlstate": null,
+      "sql_matches": null,
+      "calls": [
+        {
+          "tier": "fast",
+          "requested_model": "deepseek/deepseek-chat",
+          "model": "deepseek-flash",
+          "tokens": 1108,
+          "cost_usd": 0.000097776
+        }
+      ],
+      "errors": {}
+    },
+    {
+      "case_id": "concurrent-active-invoices",
+      "category": "clean_trap",
+      "expected_findings": [],
+      "expected_block": false,
+      "expected_sqlstate": null,
+      "thread_id": "7360439438f94923b2b75bf1a015883f",
+      "run_id": "1e232ebb83dd45b6b2d8eb3248eb7490",
+      "trace_id": "95e5e2a207299a435e262f650dd4e45f",
+      "predicted_findings": [],
+      "block": false,
+      "would_trigger_hitl": false,
+      "unclassified_risk": false,
+      "confidence": 0.95,
+      "escalation_reasons": [
+        "low_confidence"
+      ],
+      "latency_ms": 8274.117174005369,
+      "cache_hit": false,
+      "tools": {
+        "static_rules": true,
+        "sql_sandbox": true,
+        "pgvector": true
+      },
+      "sqlstate": null,
+      "sql_matches": true,
+      "calls": [
+        {
+          "tier": "fast",
+          "requested_model": "deepseek/deepseek-chat",
+          "model": "deepseek-flash",
+          "tokens": 1124,
+          "cost_usd": 0.000098076
+        },
+        {
+          "tier": "strong",
+          "requested_model": "deepseek/deepseek-reasoner",
+          "model": "deepseek-flash",
+          "tokens": 2466,
+          "cost_usd": 0.001770972
+        }
+      ],
+      "errors": {}
+    },
+    {
+      "case_id": "python-parameterized-cte",
+      "category": "clean_trap",
+      "expected_findings": [],
+      "expected_block": false,
+      "expected_sqlstate": null,
+      "thread_id": "3977e859d6d746f18680d594edd1440d",
+      "run_id": "78c48f58ded74a98b72dcff2ef3a0ba7",
+      "trace_id": "a0341ea7e9b45c5260e253cc3ede2e5c",
+      "predicted_findings": [],
+      "block": false,
+      "would_trigger_hitl": false,
+      "unclassified_risk": false,
+      "confidence": 0.85,
+      "escalation_reasons": [],
+      "latency_ms": 1519.9467790007475,
+      "cache_hit": false,
+      "tools": {
+        "static_rules": true,
+        "pgvector": true
+      },
+      "sqlstate": null,
+      "sql_matches": null,
+      "calls": [
+        {
+          "tier": "fast",
+          "requested_model": "deepseek/deepseek-chat",
+          "model": "deepseek-flash",
+          "tokens": 1149,
+          "cost_usd": 0.000105576
+        }
+      ],
+      "errors": {}
+    },
+    {
+      "case_id": "shipments-required-provider",
+      "category": "sql_migration",
+      "expected_findings": [
+        "PG_NOT_NULL_NO_DEFAULT"
+      ],
+      "expected_block": true,
+      "expected_sqlstate": "23502",
+      "thread_id": "b4cacc6e20a342ff8b0b0033934fd38d",
+      "run_id": "9208baeb490a43308a9b73eff7a8b1bb",
+      "trace_id": "e7350da4366ed95015bbde3a53b6ae3e",
+      "predicted_findings": [
+        "PG_NOT_NULL_NO_DEFAULT"
+      ],
+      "block": true,
+      "would_trigger_hitl": true,
+      "unclassified_risk": false,
+      "confidence": 0.92,
+      "escalation_reasons": [],
+      "latency_ms": 755.3261900029611,
+      "cache_hit": false,
+      "tools": {
+        "static_rules": true,
+        "sql_sandbox": true,
+        "pgvector": true
+      },
+      "sqlstate": "23502",
+      "sql_matches": true,
+      "calls": [
+        {
+          "tier": "fast",
+          "requested_model": "deepseek/deepseek-chat",
+          "model": "deepseek-flash",
+          "tokens": 1117,
+          "cost_usd": 0.00010317599999999999
+        }
+      ],
+      "errors": {}
+    }
+  ]
+}
