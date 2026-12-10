@@ -1,0 +1,48 @@
+[project]
+name = "pr-sql-auditor"
+version = "0.1.0"
+description = "Pull request and PostgreSQL migration auditor"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "fastembed>=0.7,<1",
+    "httpx>=0.28,<1",
+    "langfuse>=4.7,<5",
+    "langgraph>=1,<2",
+    "langgraph-checkpoint-postgres>=3.2,<4",
+    "litellm>=1.80,<2",
+    "pglast>=6,<7",
+    "psycopg[binary,pool]>=3.2,<4",
+    "pydantic-settings>=2,<3",
+    "redis>=6,<8",
+    "uvicorn>=0.34,<1",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.15,<3",
+    "pytest>=8.3,<10",
+    "ruff>=0.11,<1",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-config --strict-markers"
+markers = ["integration: requires real services in Docker"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["app"]
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["fastembed", "pglast.*"]
+ignore_missing_imports = true

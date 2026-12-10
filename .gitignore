@@ -1,0 +1,29 @@
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Tooling and generated files
+.local-tools/
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+web/dist/
+
+# Local Docker data, database dumps, and credentials
+docker-data/
+docker-volumes/
+volumes/
+dumps/
+*.dump
+*.dump.*
+*.sql.gz
+*.sqlite*
+*.key
+*.pem
+logs/
+*.log
+*.log.*
