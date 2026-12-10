@@ -534,3 +534,16 @@ Phase 4B and its benchmark reconciliation received approval. Phase 5 starts from
   advisories. The Phase 5 change retains the approved frontend lockfile.
 - Bash syntax validation and actionlint passed. The five benchmark rows in the README
   matched the generated evaluation summary.
+
+
+### GitHub Actions verification
+
+PR #6 passed `backend-static-and-unit`, `frontend-check`, and
+`integration-and-dataset`. The remote corpus check matched all 28 SQL outcomes on
+PostgreSQL 16.16 and reported zero residual schemas. The sandbox suite reported eight
+passes. The other integration tests reported three passes and five live-provider cases
+deselected. The smoke job skipped for the pull request event.
+
+The first main push reached the missing-credential branch. The post-job uv cache save
+then failed because that branch created no cache directory. The workflow now checks
+credentials before installing uv and disables caching for the live smoke setup.
