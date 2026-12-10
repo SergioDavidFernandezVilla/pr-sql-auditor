@@ -35,6 +35,7 @@ def anyio_backend() -> str:
         ("hybrid_cached", {"decision": "rejected", "reason": "Integration review"}),
     ],
 )
+@pytest.mark.live_llm
 async def test_postgres_checkpoint_survives_new_graph_instance(profile, decision) -> None:
     settings = Settings()
     async with audit_runtime(settings) as first:

@@ -1,7 +1,7 @@
 # PR and SQL Migration Auditor Work Plan
 
-**Last completed and approved phases:** 2, 3, and 4A.
-**Active approved phase:** 4B — Evaluation runner, metrics, and reproducible benchmarks.
+**Last completed and approved phases:** 2, 3, 4A, and 4B.
+**Active approved phase:** 5 — GitHub Actions and engineering README.
 **Frozen dataset SHA-256:** `e1f0558ae7986301667ea5ab57f02475d9b1fb24400630f211bcdd4e233975c7`.
 
 **Authorized Phase 2 extension:** Install the official Langfuse skill, apply its instrumentation practices to the router and rule retrieval, and verify a trace against the local deployment.
@@ -15,7 +15,7 @@ At the end of each phase, record the commands, actual output, and any outstandin
 | 3. Graph, API, and human review | Implement LangGraph with PostgreSQL checkpoints, HITL review, FastAPI/SSE, hybrid-profile caching, and the React/Vite/TypeScript interface. Integrate the Phase 2 tools, router, and traces. | Verify interruption, restart, and resume against real PostgreSQL, along with the HTTP/SSE flow and UI. |
 | 4A. Dataset and validator | Author and validate 50 labeled cases. Apply the repository language policy. | Verify dataset structure, classifications, exact PostgreSQL outcomes, and cleanup. Record the candidate SHA-256 and request review. |
 | 4B. Evaluation runner and benchmarks | Compare three profiles on the frozen dataset and measure paired warm Redis re-audits. Preserve raw JSON and a generated Markdown comparison. | Pass the five-case smoke, verify distinct effective models, execute the full 50-case benchmark and 10 paired warm cases, and check PostgreSQL cleanup. |
-| 5. CI and case studies | Document benchmark failures and add Promptfoo and GitHub Actions. | Pending Phase 4B review. |
+| 5. CI and engineering README | Add GitHub Actions, measured benchmark documentation, and trace case studies. | Verify local checks, audit the publication, and confirm the PR checks on GitHub. |
 
 ## Requirements across phases
 
@@ -500,3 +500,37 @@ The local Phase 4B branch is ready for review ahead of pull request and Phase 5 
   `pg16-stable-booking-default` and still blocked `concurrent-live-email-unique`. The warm sample
   included four clean traps. Redis replayed their cold verdicts, including the same one false
   positive, so the paired cold and warm clean-trap FPR were both 1/4 (25.00%).
+
+
+## Approved Phase 5 plan
+
+Phase 4B and its benchmark reconciliation received approval. Phase 5 starts from
+`origin/main` at `112712a` on `feat/phase-5-ci-and-readme`.
+
+- Add the backend, frontend, integration and frozen-corpus, and opt-in live smoke jobs in
+  `.github/workflows/ci-evals.yml`. Use ephemeral Docker services for CI and retain the
+  SQL sandbox network boundary.
+- Mark integration cases that require a live completion provider. Run the remaining
+  tests against real PostgreSQL, pgvector, Redis, and self-hosted Langfuse.
+- Document the architecture, HITL behavior, verified trace failures, benchmark variance,
+  and exact reproducibility commands in `README.md`. Copy measured table values directly
+  from the generated report and keep the pinned dataset intact.
+- Run the local checks, audit the publication, and open PR #6. Report each GitHub Actions
+  job before merging and record the actual verification outcomes.
+
+
+### Local Phase 5 verification
+
+- Locked backend synchronization, Ruff lint and format checks, and mypy passed.
+  Pytest reported `30 passed in 12.22s`.
+- The real SQL sandbox integration suite reported `8 passed in 7.60s`. The configured
+  PostgreSQL, Langfuse, checkpoint, and HTTP integration suite reported
+  `8 passed, 13 warnings in 28.28s`. PostgreSQL reported zero residual audit schemas.
+- The Docker dataset validator executed 28 SQL cases on PostgreSQL 16.16. It reported
+  eight successful SQL clean traps, seven matched native failures, and zero residual
+  schemas. The digest matched the committed manifest.
+- `npm ci`, TypeScript, Vitest (`3 passed`), and the Vite production build passed.
+  npm reported three development-dependency advisories and zero production-dependency
+  advisories. The Phase 5 change retains the approved frontend lockfile.
+- Bash syntax validation and actionlint passed. The five benchmark rows in the README
+  matched the generated evaluation summary.
