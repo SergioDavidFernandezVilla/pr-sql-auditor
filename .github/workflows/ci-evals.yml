@@ -1,0 +1,142 @@
+name: CI and evaluations
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-static-and-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.13"
+          python-version: "3.12"
+      - run: uv sync --locked
+      - run: uv run --locked --no-sync ruff check . ../evals
+      - run: uv run --locked --no-sync ruff format --check . ../evals
+      - run: uv run --locked --no-sync mypy app ../evals
+        env:
+          MYPYPATH: ..
+      - run: uv run --locked --no-sync pytest -q --tb=no tests/unit
+
+  frontend-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  integration-and-dataset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      app-db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: auditor
+          POSTGRES_DB: auditor
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U auditor -d auditor"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+      sandbox:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: sandbox_admin
+          POSTGRES_DB: sandbox
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U sandbox_admin -d sandbox"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.13"
+          python-version: "3.12"
+      - run: uv sync --project backend --locked
+      - name: Check frozen dataset digest
+        working-directory: evals
+        run: sha256sum -c dataset.sha256
+      - name: Validate dataset and run integration tests
+        env:
+          CI_APP_DB_CONTAINER: ${{ job.services.app-db.id }}
+          CI_SANDBOX_CONTAINER: ${{ job.services.sandbox.id }}
+        run: bash .github/scripts/ci-services.sh integration
+
+  smoke-evals:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.13"
+          python-version: "3.12"
+      - name: Run live evaluation smoke when configured
+        id: smoke
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          LLM_FAST_MODEL: deepseek/deepseek-flash
+          LLM_STRONG_MODEL: deepseek/deepseek-v4-pro
+        run: |
+          if [[ -z "$DEEPSEEK_API_KEY" ]]; then
+            echo "Live evaluation smoke skipped because DEEPSEEK_API_KEY is unset." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          mv evals/results "$RUNNER_TEMP/checked-in-evaluation-results"
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+          bash .github/scripts/ci-services.sh smoke
+      - name: Publish the generated evaluation summary
+        if: always() && steps.smoke.outputs.enabled == 'true' && hashFiles('evals/results/summary.md') != ''
+        run: cat evals/results/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload smoke observations
+        if: always() && steps.smoke.outputs.enabled == 'true' && hashFiles('evals/results/*.json') != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: smoke-evaluation-results
+          path: evals/results/
+          if-no-files-found: error

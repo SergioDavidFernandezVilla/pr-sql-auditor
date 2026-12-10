@@ -125,6 +125,7 @@ async def test_real_retrieval_trace_has_typed_children_and_private_payloads() ->
     print("chain → retriever → embedding; correlation, model, and payload exclusion verified")
 
 
+@pytest.mark.live_llm
 async def test_real_litellm_call_generates_langfuse_trace() -> None:
     settings = Settings()
     missing = [

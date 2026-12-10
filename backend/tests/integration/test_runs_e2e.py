@@ -39,6 +39,7 @@ async def _wait_status(
     raise AssertionError(f"SSE did not publish {status}")
 
 
+@pytest.mark.live_llm
 async def test_http_post_sse_reconnect_and_human_decision() -> None:
     async with httpx.AsyncClient(base_url=os.environ["AUDIT_TEST_API_URL"], timeout=95) as client:
         missing = await client.get("/api/runs/11111111-1111-4111-8111-111111111111")
