@@ -49,6 +49,10 @@ x-app-db-env: &app-db-env
   APP_DB_DSN: postgresql://auditor:${APP_DB_PASSWORD:?}@app-db:5432/auditor
   EMBEDDING_DIM: ${EMBEDDING_DIM:-384}
   EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
+  EMBEDDING_CACHE: /model-cache
+
+x-runner-env: &runner-env
+  SANDBOX_RUNNER_DSN: postgresql://sandbox_runner:${SANDBOX_RUNNER_PASSWORD:?}@sandbox-pg:5432/sandbox
 
 services:
   api:
@@ -62,6 +66,7 @@ services:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:
       - sandbox-health-socket:/run/sandbox-health:ro
+      - embedding-model-cache:/model-cache
     depends_on:
       app-db:
         condition: service_healthy
@@ -87,6 +92,8 @@ services:
     depends_on:
       sandbox-pg:
         condition: service_healthy
+      sandbox-setup:
+        condition: service_completed_successfully
     networks: [sandbox]
 
   app-db:
@@ -116,6 +123,85 @@ services:
       - /var/lib/postgresql/data
     healthcheck: *postgres-healthcheck
     networks: [sandbox]
+
+  sandbox-setup:
+    image: postgres:16
+    environment:
+      PGPASSWORD: ${SANDBOX_DB_PASSWORD:?}
+      SANDBOX_RUNNER_PASSWORD: ${SANDBOX_RUNNER_PASSWORD:?}
+    command:
+      - sh
+      - -ec
+      - |
+        psql -X -h sandbox-pg -U sandbox_admin -d sandbox -v ON_ERROR_STOP=1 \
+          -v runner_password="$$SANDBOX_RUNNER_PASSWORD" -f /setup-sandbox.sql
+    configs:
+      - source: setup-sandbox
+        target: /setup-sandbox.sql
+    depends_on:
+      sandbox-pg:
+        condition: service_healthy
+    networks: [sandbox]
+
+  sandbox-runner:
+    profiles: [tools]
+    build: ./backend
+    command: ["python", "-m", "app.tools.sql_sandbox"]
+    environment: *runner-env
+    depends_on:
+      sandbox-setup:
+        condition: service_completed_successfully
+    networks: [sandbox]
+
+  sandbox-tests:
+    profiles: [test]
+    build:
+      context: ./backend
+      target: test
+    environment: *runner-env
+    depends_on:
+      sandbox-setup:
+        condition: service_completed_successfully
+    networks: [sandbox]
+
+  app-db-tests:
+    profiles: [test]
+    build:
+      context: ./backend
+      target: test
+    environment: *app-db-env
+    volumes:
+      - embedding-model-cache:/model-cache
+    depends_on:
+      app-db:
+        condition: service_healthy
+    networks: [app]
+
+  observability-tests:
+    profiles: [test]
+    build:
+      context: ./backend
+      target: test
+    environment:
+      <<: *app-db-env
+      LLM_FAST_MODEL: ${LLM_FAST_MODEL:-}
+      LLM_STRONG_MODEL: ${LLM_STRONG_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      LANGFUSE_BASE_URL: http://langfuse:3000
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_CAPTURE_IO: ${LANGFUSE_CAPTURE_IO:-false}
+    depends_on:
+      langfuse:
+        condition: service_healthy
+      app-db:
+        condition: service_healthy
+    volumes:
+      - embedding-model-cache:/model-cache
+    networks: [app, observability]
 
   redis:
     image: redis:7
@@ -211,7 +297,11 @@ services:
 configs:
   enable-vector:
     file: ./docker/postgres/enable-vector.sql
+  setup-sandbox:
+    file: ./docker/postgres/setup-sandbox.sql
+
 volumes:
+  embedding-model-cache:
   sandbox-health-socket:
   app-db-data:
   redis-data:
