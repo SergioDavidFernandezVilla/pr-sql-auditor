@@ -92,6 +92,27 @@ Use each raw case's `trace_id` to locate the matching Langfuse audit. The [verif
 - **Local retrieval.** FastEmbed runs `BAAI/bge-small-en-v1.5` locally and stores 384-dimensional vectors in pgvector. First use downloads the model. The guideline seed is idempotent for the configured dimension.
 - **Measurement improvements.** Repeat cold experiments to quantify the observed variance and evaluate an output-token cap against the long generation tail. Version cache keys by prompt and rules so changed review logic invalidates prior verdicts. Test stronger escalation triggers for positive risk claims on successful clean SQL outcomes.
 
+## Review API and verification map
+
+| Route | Purpose |
+| --- | --- |
+| `POST /api/runs` | Submit a diff and receive an accepted run |
+| `GET /api/runs` | List recent runs |
+| `GET /api/runs/{thread_id}` | Inspect the run state and review result |
+| `POST /api/runs/{thread_id}/decision` | Submit the human review decision |
+| `GET /api/runs/{thread_id}/events` | Read server-sent run events |
+
+After submitting a run in the UI, keep its thread ID and inspect the latest
+state before retrying any decision. FastAPI OpenAPI describes the request
+schemas for the current version. [Architecture](docs/architecture.md) explains
+the state transitions and SQL isolation. The [verification record](docs/task-current.md)
+links the evidence for prior runs. Use the frozen dataset commands below to
+verify cases without relabeling them.
+
+Keep the migration sandbox separate from the application database. Review
+the normal CI job first when verifying a documentation or application change.
+The live smoke job needs authorized provider credentials and may consume quota.
+
 ## Quickstart & Reproducibility
 
 Use Docker with Compose v2, Python 3.12 through uv, and Node.js 24. Run the following from the repository root in Bash.
